@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="وصلني">
+<title>وصلني</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--g:#1dcfb0;--dark:#0f1117;--card:#151b27;--card2:#1e2535;--text:#fff;--muted:rgba(255,255,255,.45);--border:rgba(255,255,255,.08);--red:#e74c3c;--yellow:#f5a623}
+html,body{height:100%;font-family:'Cairo',sans-serif;background:var(--dark);color:var(--text);overflow:hidden}
+.app{height:100dvh;position:relative;overflow:hidden;max-width:480px;margin:0 auto}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .35s;background:var(--dark)}
+.screen.hidden{transform:translateX(110%);opacity:0;pointer-events:none}
+.screen.back{transform:translateX(-60px);opacity:0;pointer-events:none}
+.topbar{padding:max(env(safe-area-inset-top),14px) 16px 12px;background:rgba(15,17,23,.95);backdrop-filter:blur(12px);border-bottom:.5px solid var(--border);flex-shrink:0}
+.topbar-row{display:flex;align-items:center;justify-content:space-between}
+.back-btn{background:rgba(255,255,255,.08);border:none;border-radius:10px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);font-size:20px;font-family:'Cairo',sans-serif}
+.map-area{flex:1;position:relative;overflow:hidden;background:#1a2332}
+.map-svg{position:absolute;inset:0;width:100%;height:100%}
+.sheet{background:var(--card);border-radius:22px 22px 0 0;padding:16px 16px 30px;border-top:.5px solid var(--border);flex-shrink:0}
+.handle{width:36px;height:4px;background:rgba(255,255,255,.2);border-radius:2px;margin:0 auto 14px}
+.input{width:100%;padding:13px 14px;border-radius:12px;background:rgba(255,255,255,.07);border:.5px solid var(--border);font-size:15px;color:var(--text);font-family:'Cairo',sans-serif;text-align:right;outline:none;transition:border-color .2s}
+.input:focus{border-color:var(--g)}
+.input::placeholder{color:var(--muted)}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+.btn{width:100%;padding:15px;border-radius:14px;border:none;font-size:16px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;transition:transform .15s,opacity .15s}
+.btn:active{transform:scale(.97);opacity:.9}
+.btn-p{background:var(--g);color:var(--dark)}
+.btn-o{background:rgba(255,255,255,.07);color:var(--text);border:.5px solid rgba(255,255,255,.15)}
+.btn-r{background:var(--red);color:#fff}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{flex:1}
+.card{background:var(--card2);border-radius:14px;padding:14px;border:.5px solid var(--border)}
+.loc-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border-radius:12px;padding:11px 13px;border:.5px solid var(--border);cursor:pointer;margin-bottom:8px}
+.loc-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dest-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:.5px solid var(--border);cursor:pointer;transition:opacity .15s}
+.dest-item:active{opacity:.6}
+.dest-item:last-child{border:none}
+.dest-icon{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.spinner{width:64px;height:64px;border-radius:50%;border:3px solid rgba(29,207,176,.15);border-top:3px solid var(--g);animation:spin 1s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--dark);flex-shrink:0}
+.stars{color:var(--yellow);font-size:13px}
+.stat-row{display:flex;gap:8px;margin-bottom:14px}
+.stat{flex:1;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 6px;text-align:center}
+.stat-v{font-size:18px;font-weight:700;color:var(--g)}
+.stat-l{font-size:11px;color:var(--muted);margin-top:2px}
+.prog-wrap{height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin:10px 0}
+.prog-bar{height:100%;background:var(--g);border-radius:3px;transition:width .5s}
+.scroll{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+.scroll::-webkit-scrollbar{display:none}
+.req-popup{position:absolute;bottom:0;left:0;right:0;background:var(--card);border-radius:22px 22px 0 0;padding:20px 16px 34px;border-top:.5px solid var(--border);z-index:100;transform:translateY(110%);transition:transform .4s cubic-bezier(.4,0,.2,1)}
+.req-popup.show{transform:translateY(0)}
+.notif{position:fixed;top:max(env(safe-area-inset-top),16px);left:50%;transform:translateX(-50%);background:var(--card2);border:.5px solid var(--g);border-radius:12px;padding:11px 18px;font-size:14px;font-weight:600;z-index:999;display:none;white-space:nowrap;max-width:90%;text-align:center}
+.role-btn{display:flex;align-items:center;gap:14px;background:var(--card2);border:.5px solid var(--border);border-radius:16px;padding:18px 16px;cursor:pointer;transition:border-color .2s;width:100%;margin-bottom:12px}
+.role-btn:active{border-color:var(--g)}
+hr{border:none;border-top:.5px solid var(--border);margin:12px 0}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(29,207,176,.15);color:var(--g)}
+
+/* Setup Screen */
+.setup-step{background:var(--card2);border-radius:14px;padding:16px;margin-bottom:10px;border:.5px solid var(--border)}
+.setup-num{width:28px;height:28px;border-radius:50%;background:var(--g);color:var(--dark);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex-shrink:0}
+.copy-box{background:rgba(0,0,0,.4);border-radius:8px;padding:10px 12px;font-size:12px;color:#1dcfb0;font-family:monospace;margin-top:8px;direction:ltr;text-align:left;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="notif" id="notif"></div>
+
+<!-- ===== SETUP ===== -->
+<div class="screen" id="setup">
+  <div class="topbar"><div class="topbar-row"><div></div><div style="font-size:17px;font-weight:700">⚙️ إعداد قاعدة البيانات</div><div></div></div></div>
+  <div class="scroll" style="padding:16px">
+    <div style="background:rgba(29,207,176,.08);border:.5px solid var(--g);border-radius:14px;padding:14px;margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">مرحباً! التطبيق يحتاج إعداد بسيط لمرة واحدة</div>
+      <div style="font-size:13px;color:var(--muted)">اتبع الخطوات دي عشان توصل البيانات الحقيقية — مجاناً 100%</div>
+    </div>
+
+    <div class="setup-step">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="setup-num">1</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px">افتح Firebase Console</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">روح على الرابط ده وسجل بـ Google Account</div>
+          <div class="copy-box">console.firebase.google.com</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="setup-num">2</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px">اعمل مشروع جديد</div>
+          <div style="font-size:12px;color:var(--muted)">اضغط "Add project" ← اسمه "wosalni" ← أنشئه</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="setup-num">3</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px">فعّل Firestore Database</div>
+          <div style="font-size:12px;color:var(--muted)">من القائمة الجانبية: Build ← Firestore Database ← Create database ← Start in test mode</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="setup-num">4</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px">جيب إعدادات التطبيق</div>
+          <div style="font-size:12px;color:var(--muted)">Project Settings ← Web app ← أنشئ تطبيق ويب ← انسخ الـ config</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-step">
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="setup-num">5</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px">الصق بياناتك هنا</div>
+          <label>apiKey</label>
+          <input class="input" id="cfg-apiKey" placeholder="AIzaSy..." style="margin-bottom:8px">
+          <label>projectId</label>
+          <input class="input" id="cfg-projectId" placeholder="wosalni-xxxxx" style="margin-bottom:8px">
+          <label>appId</label>
+          <input class="input" id="cfg-appId" placeholder="1:123456:web:abcdef" style="margin-bottom:14px">
+          <button class="btn btn-p" onclick="saveConfig()">حفظ وبدء التطبيق 🚀</button>
+        </div>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- ===== SPLASH ===== -->
+<div class="screen hidden" id="splash">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px">
+    <div style="font-size:80px;margin-bottom:10px">🚗</div>
+    <div style="font-size:38px;font-weight:900;color:var(--g)">وصلني</div>
+    <div style="font-size:14px;color:var(--muted);margin-top:6px">خدمة التوصيل الذكي</div>
+    <div style="margin-top:50px;width:100%">
+      <button class="btn btn-p" onclick="initApp()" style="margin-bottom:12px">ابدأ الآن</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:16px">✅ متصل بقاعدة البيانات</div>
+  </div>
+</div>
+
+<!-- ===== REGISTER ===== -->
+<div class="screen hidden" id="register">
+  <div style="flex:1;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),30px) 20px 20px">
+    <div style="text-align:center;margin:20px 0 28px">
+      <div style="font-size:26px;font-weight:900">أهلاً! 👋</div>
+      <div style="font-size:14px;color:var(--muted);margin-top:6px">سجل بياناتك للبداية</div>
+    </div>
+    <div class="scroll" style="flex:1">
+      <label>اسمك الكامل</label>
+      <input class="input" id="reg-name" placeholder="محمود أحمد" style="margin-bottom:14px">
+      <label>رقم الموبايل</label>
+      <input class="input" id="reg-phone" placeholder="01xxxxxxxxx" type="tel" style="margin-bottom:20px">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:12px">نوع الحساب</div>
+      <button class="role-btn" onclick="register('passenger')">
+        <div style="font-size:30px;width:44px;text-align:center">🧑</div>
+        <div style="flex:1;text-align:right">
+          <div style="font-size:16px;font-weight:700">راكب</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">اطلب توصيلة لأي مكان</div>
+        </div>
+      </button>
+      <button class="role-btn" onclick="showDriverReg()">
+        <div style="font-size:30px;width:44px;text-align:center">🚘</div>
+        <div style="flex:1;text-align:right">
+          <div style="font-size:16px;font-weight:700">سائق</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">استقبل الطلبات واكسب</div>
+        </div>
+      </button>
+      <div id="driver-extra" style="display:none">
+        <label>نوع السيارة</label>
+        <input class="input" id="reg-car" placeholder="هيونداي اكسنت — أبيض" style="margin-bottom:10px">
+        <label>رقم اللوحة</label>
+        <input class="input" id="reg-plate" placeholder="أ ب ج 1234" style="margin-bottom:14px">
+        <button class="btn btn-p" onclick="register('driver')">تسجيل كسائق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PASSENGER HOME ===== -->
+<div class="screen hidden" id="p-home">
+  <div class="topbar">
+    <div class="topbar-row">
+      <button class="back-btn" onclick="logout()">☰</button>
+      <div><div style="font-size:17px;font-weight:700">🚗 وصلني</div><div style="font-size:12px;color:var(--g)" id="ph-name">مرحباً!</div></div>
+      <div style="width:38px"></div>
+    </div>
+  </div>
+  <div class="map-area">
+    <svg class="map-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="300" fill="#1a2332"/>
+      <rect x="0" y="60" width="400" height="3" fill="#2a3547"/><rect x="0" y="120" width="400" height="5" fill="#2a3547"/>
+      <rect x="0" y="180" width="400" height="3" fill="#2a3547"/><rect x="0" y="240" width="400" height="5" fill="#2a3547"/>
+      <rect x="60" y="0" width="3" height="300" fill="#2a3547"/><rect x="140" y="0" width="5" height="300" fill="#2a3547"/>
+      <rect x="230" y="0" width="3" height="300" fill="#2a3547"/><rect x="310" y="0" width="5" height="300" fill="#2a3547"/>
+      <rect x="70" y="70" width="60" height="40" rx="4" fill="#1e2d42"/>
+      <rect x="150" y="30" width="70" height="25" rx="4" fill="#1e2d42"/>
+      <rect x="240" y="70" width="60" height="40" rx="4" fill="#1e2d42"/>
+      <rect x="70" y="130" width="60" height="40" rx="4" fill="#1e2d42"/>
+      <rect x="150" y="130" width="70" height="40" rx="4" fill="#1e2d42"/>
+      <rect x="320" y="130" width="60" height="40" rx="4" fill="#1e2d42"/>
+      <text x="100" y="93" text-anchor="middle" fill="#3a4d65" font-size="9" font-family="Cairo">مستشفى</text>
+      <text x="185" y="46" text-anchor="middle" fill="#3a4d65" font-size="9" font-family="Cairo">مركز تسوق</text>
+      <text x="270" y="93" text-anchor="middle" fill="#3a4d65" font-size="9" font-family="Cairo">حديقة</text>
+      <text x="100" y="153" text-anchor="middle" fill="#3a4d65" font-size="9" font-family="Cairo">مسجد</text>
+      <text x="185" y="153" text-anchor="middle" fill="#3a4d65" font-size="9" font-family="Cairo">مدرسة</text>
+    </svg>
+    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:30px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))">📍</div>
+    <div id="map-cars"></div>
+    <div id="online-drivers-badge" style="position:absolute;top:12px;right:12px;background:rgba(29,207,176,.15);border:.5px solid var(--g);border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700">🟢 <span id="online-count">0</span> سائق متاح</div>
+  </div>
+  <div class="sheet">
+    <div class="handle"></div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">موقعك الحالي</div>
+    <div class="loc-row" style="cursor:default"><div class="loc-dot" style="background:var(--g)"></div><div style="font-size:14px;color:rgba(255,255,255,.8)">حي النخيل — الشارع الرئيسي</div></div>
+    <div class="loc-row" onclick="go('p-dest')"><div class="loc-dot" style="background:var(--red)"></div><div style="font-size:14px;color:var(--muted)">إلى أين تريد الذهاب؟ 🔍</div></div>
+    <div style="height:10px"></div>
+    <button class="btn btn-p" onclick="go('p-dest')">اطلب توصيلة الآن</button>
+  </div>
+</div>
+
+<!-- ===== PASSENGER DEST ===== -->
+<div class="screen hidden" id="p-dest">
+  <div class="topbar">
+    <div class="topbar-row">
+      <button class="back-btn" onclick="go('p-home')">→</button>
+      <div style="font-size:17px;font-weight:700">اختر الوجهة</div>
+      <div style="width:38px"></div>
+    </div>
+  </div>
+  <div class="scroll" style="padding:16px">
+    <label>الوجهة</label>
+    <input class="input" id="dest-search" placeholder="ابحث..." style="margin-bottom:14px" oninput="filterDest(this.value)">
+    <div id="dest-list">
+      <div class="dest-item" onclick="selectDest('المستشفى المركزي','🏥',12,8,'1.2')"><div class="dest-icon">🏥</div><div style="flex:1;text-align:right"><div style="font-size:14px;font-weight:600">المستشفى المركزي</div><div style="font-size:12px;color:var(--muted)">1.2 كم · 8 دقائق · 12 ج</div></div></div>
+      <div class="dest-item" onclick="selectDest('مركز التسوق','🛍',18,12,'2.1')"><div class="dest-icon">🛍</div><div style="flex:1;text-align:right"><div style="font-size:14px;font-weight:600">مركز التسوق</div><div style="font-size:12px;color:var(--muted)">2.1 كم · 12 دقيقة · 18 ج</div></div></div>
+      <div class="dest-item" onclick="selectDest('الحديقة العامة','🌳',8,5,'0.8')"><div class="dest-icon">🌳</div><div style="flex:1;text-align:right"><div style="font-size:14px;font-weight:600">الحديقة العامة</div><div style="font-size:12px;color:var(--muted)">0.8 كم · 5 دقائق · 8 ج</div></div></div>
+      <div class="dest-item" onclick="selectDest('البوابة الرئيسية','🚪',28,18,'3.4')"><div class="dest-icon">🚪</div><div style="flex:1;text-align:right"><div style="font-size:14px;font-weight:600">البوابة الرئيسية</div><div style="font-size:12px;color:var(--muted)">3.4 كم · 18 دقيقة · 28 ج</div></div></div>
+      <div class="dest-item" onclick="selectDest('المسجد الكبير','🕌',6,4,'0.5')"><div class="dest-icon">🕌</div><div style="flex:1;text-align:right"><div style="font-size:14px;font-weight:600">المسجد الكبير</div><div style="font-size:12px;color:var(--muted)">0.5 كم · 4 دقائق · 6 ج</div></div></div>
+      <div class="dest-item" onclick="selectDest('المدرسة الدولية','🏫',15,10,'1.8')"><div class="dest-icon">🏫</div><div style="flex:1;text-align:right"><div style="font-size:14px;font-weight:600">المدرسة الدولية</div><div style="font-size:12px;color:var(--muted)">1.8 كم · 10 دقائق · 15 ج</div></div></div>
+      <div class="dest-item" onclick="selectDest('النادي الرياضي','⚽',22,15,'2.7')"><div class="dest-icon">⚽</div><div style="flex:1;text-align:right"><div style="font-size:14px;font-weight:600">النادي الرياضي</div><div style="font-size:12px;color:var(--muted)">2.7 كم · 15 دقيقة · 22 ج</div></div></div>
+      <div class="dest-item" onclick="selectDest('مركز الأعمال','🏢',20,13,'2.3')"><div class="dest-icon">🏢</div><div style="flex:1;text-align:right"><div style="font-size:14px;font-weight:600">مركز الأعمال</div><div style="font-size:12px;color:var(--muted)">2.3 كم · 13 دقيقة · 20 ج</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SEARCHING ===== -->
+<div class="screen hidden" id="p-search">
+  <div class="topbar"><div class="topbar-row"><div></div><div style="font-size:15px;font-weight:700">جاري البحث...</div><div></div></div></div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px">
+    <div class="spinner" style="margin-bottom:24px"></div>
+    <div style="font-size:20px;font-weight:700;margin-bottom:8px;text-align:center">نبحث عن أقرب سائق</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:28px;text-align:center" id="s-dest">...</div>
+    <div class="card" style="width:100%;margin-bottom:20px">
+      <div style="display:flex;justify-content:space-around;text-align:center">
+        <div><div style="font-size:20px;font-weight:700;color:var(--g)" id="s-price">-</div><div style="font-size:11px;color:var(--muted)">جنيه</div></div>
+        <div style="width:.5px;background:var(--border)"></div>
+        <div><div style="font-size:20px;font-weight:700" id="s-time">-</div><div style="font-size:11px;color:var(--muted)">دقائق</div></div>
+        <div style="width:.5px;background:var(--border)"></div>
+        <div><div style="font-size:20px;font-weight:700" id="s-dist">-</div><div style="font-size:11px;color:var(--muted)">كم</div></div>
+      </div>
+    </div>
+    <button class="btn btn-o" onclick="cancelTrip()">إلغاء الطلب</button>
+  </div>
+</div>
+
+<!-- ===== DRIVER FOUND ===== -->
+<div class="screen hidden" id="p-driver">
+  <div class="topbar"><div class="topbar-row"><div></div><div style="font-size:15px;font-weight:700;color:var(--g)">✓ تم العثور على سائق</div><div></div></div></div>
+  <div class="scroll" style="padding:16px">
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="d-eta">4</div><div class="stat-l">دقائق للوصول</div></div>
+      <div class="stat"><div class="stat-v">4.9</div><div class="stat-l">التقييم</div></div>
+      <div class="stat"><div class="stat-v" id="d-price">-</div><div class="stat-l">جنيه</div></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="avatar" id="d-av">أ</div>
+        <div style="flex:1;text-align:right">
+          <div style="font-size:16px;font-weight:700" id="d-name">...</div>
+          <div class="stars">★★★★★</div>
+          <div style="font-size:12px;color:var(--muted)">4.9 — سائق معتمد</div>
+        </div>
+      </div>
+      <hr>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:22px">🚗</div>
+        <div style="text-align:right"><div style="font-size:14px;font-weight:700;color:var(--g)" id="d-plate">...</div><div style="font-size:12px;color:var(--muted)" id="d-car">...</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">مسار الرحلة</div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:50%;background:var(--g)"></div><div style="width:1px;height:24px;background:var(--border)"></div><div style="width:10px;height:10px;border-radius:50%;background:var(--red)"></div></div>
+        <div style="flex:1;text-align:right"><div style="font-size:13px;color:rgba(255,255,255,.7)">حي النخيل — الشارع الرئيسي</div><div style="height:14px"></div><div style="font-size:13px;color:rgba(255,255,255,.7)" id="d-destlabel">...</div></div>
+      </div>
+      <div class="prog-wrap"><div class="prog-bar" id="eta-bar" style="width:10%"></div></div>
+      <div style="font-size:12px;color:var(--muted)">السائق في طريقه إليك...</div>
+    </div>
+    <div class="btn-row" style="margin-bottom:10px">
+      <button class="btn btn-o" onclick="notif('📞 جاري الاتصال...')">📞 اتصال</button>
+      <button class="btn btn-o" onclick="notif('💬 فتح المحادثة')">💬 رسالة</button>
+    </div>
+    <button class="btn btn-o" style="border-color:rgba(231,76,60,.3);color:var(--red)" onclick="cancelTrip()">إلغاء الرحلة</button>
+  </div>
+</div>
+
+<!-- ===== IN TRIP ===== -->
+<div class="screen hidden" id="p-trip">
+  <div class="topbar"><div class="topbar-row"><div></div><div style="text-align:center"><div style="font-size:17px;font-weight:700">🚗 الرحلة جارية</div></div><div></div></div></div>
+  <div class="map-area">
+    <svg class="map-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+      <rect width="400" height="300" fill="#1a2332"/>
+      <rect x="0" y="60" width="400" height="3" fill="#2a3547"/><rect x="0" y="120" width="400" height="5" fill="#2a3547"/>
+      <rect x="0" y="180" width="400" height="3" fill="#2a3547"/>
+      <rect x="60" y="0" width="3" height="300" fill="#2a3547"/><rect x="140" y="0" width="5" height="300" fill="#2a3547"/>
+      <rect x="230" y="0" width="3" height="300" fill="#2a3547"/><rect x="310" y="0" width="5" height="300" fill="#2a3547"/>
+      <polyline points="200,150 200,120 310,120 310,60" stroke="#1dcfb0" stroke-width="3" fill="none" stroke-dasharray="8,5" opacity=".7"/>
+    </svg>
+    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:28px" id="trip-car">🚗</div>
+    <div style="position:absolute;top:18%;left:75%;font-size:22px">📍</div>
+  </div>
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="t-rem">-</div><div class="stat-l">دقائق متبقية</div></div>
+      <div class="stat"><div class="stat-v" id="t-icon">-</div><div class="stat-l">الوجهة</div></div>
+      <div class="stat"><div class="stat-v" id="t-price">-</div><div class="stat-l">جنيه</div></div>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar" id="trip-bar" style="width:8%"></div></div>
+    <div class="btn-row">
+      <button class="btn btn-o" onclick="notif('📞 جاري الاتصال...')">📞</button>
+      <button class="btn btn-o" onclick="notif('📍 تم مشاركة موقعك')">📍 شارك موقعك</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ARRIVED ===== -->
+<div class="screen hidden" id="p-arrived">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px">
+    <div style="font-size:70px;margin-bottom:14px">🎉</div>
+    <div style="font-size:24px;font-weight:900;margin-bottom:6px">وصلت بالسلامة!</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:28px;text-align:center" id="arr-dest">...</div>
+    <div class="card" style="width:100%;margin-bottom:22px">
+      <div style="display:flex;justify-content:space-around;text-align:center">
+        <div><div style="font-size:22px;font-weight:900;color:var(--g)" id="arr-price">-</div><div style="font-size:12px;color:var(--muted)">جنيه</div></div>
+        <div><div style="font-size:22px;font-weight:900" id="arr-time">-</div><div style="font-size:12px;color:var(--muted)">دقائق</div></div>
+        <div><div style="font-size:22px;font-weight:900" id="arr-dist">-</div><div style="font-size:12px;color:var(--muted)">كيلومتر</div></div>
+      </div>
+    </div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:12px">قيّم رحلتك</div>
+    <div id="stars-wrap" style="display:flex;gap:12px;margin-bottom:26px">
+      <span style="font-size:34px;cursor:pointer" onclick="rateTrip(1)">⭐</span>
+      <span style="font-size:34px;cursor:pointer" onclick="rateTrip(2)">⭐</span>
+      <span style="font-size:34px;cursor:pointer" onclick="rateTrip(3)">⭐</span>
+      <span style="font-size:34px;cursor:pointer" onclick="rateTrip(4)">⭐</span>
+      <span style="font-size:34px;cursor:pointer" onclick="rateTrip(5)">⭐</span>
+    </div>
+    <button class="btn btn-p" onclick="go('p-home')">رحلة جديدة</button>
+  </div>
+</div>
+
+<!-- ===== DRIVER HOME ===== -->
+<div class="screen hidden" id="d-home">
+  <div class="topbar">
+    <div class="topbar-row">
+      <button class="back-btn" onclick="logout()">☰</button>
+      <div style="text-align:center"><div style="font-size:17px;font-weight:700">لوحة السائق</div><div style="font-size:12px;color:var(--g)" id="dh-name">...</div></div>
+      <div id="onlineSwitch" onclick="toggleOnline()" style="width:52px;height:28px;border-radius:14px;background:var(--g);cursor:pointer;position:relative;transition:background .3s">
+        <div id="onlineDot" style="width:22px;height:22px;background:#fff;border-radius:50%;position:absolute;top:3px;right:3px;transition:right .3s,left .3s"></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll" style="padding:16px;flex:1">
+    <div style="text-align:center;padding:12px 0 16px">
+      <div style="font-size:14px;font-weight:700;color:var(--g)" id="d-status">🟢 متصل — تستقبل طلبات</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="d-earn">0</div><div class="stat-l">جنيه اليوم</div></div>
+      <div class="stat"><div class="stat-v" id="d-trips-c">0</div><div class="stat-l">رحلات اليوم</div></div>
+      <div class="stat"><div class="stat-v">4.9</div><div class="stat-l">تقييمك</div></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:12px">📋 آخر الرحلات</div>
+      <div id="d-history"><div style="font-size:13px;color:var(--muted);text-align:center;padding:10px">لا توجد رحلات بعد</div></div>
+    </div>
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">⚙️ بياناتي</div>
+      <div style="font-size:13px;color:var(--muted)" id="d-info">...</div>
+    </div>
+  </div>
+  <div class="req-popup" id="req-popup">
+    <div style="text-align:center;margin-bottom:14px">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:6px">طلب توصيل جديد 🔔</div>
+      <div style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--g);margin:0 auto;border:2px solid var(--g)" id="req-countdown">15</div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div class="avatar" style="width:42px;height:42px;font-size:17px" id="req-av">م</div>
+        <div style="flex:1;text-align:right"><div style="font-size:15px;font-weight:700" id="req-name">...</div><div class="stars">★★★★★</div></div>
+        <div style="text-align:center"><div style="font-size:20px;font-weight:900;color:var(--g)" id="req-price">-</div><div style="font-size:11px;color:var(--muted)">جنيه</div></div>
+      </div>
+      <hr>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px"><div style="width:8px;height:8px;border-radius:50%;background:var(--g)"></div><div style="width:1px;height:14px;background:var(--border)"></div><div style="width:8px;height:8px;border-radius:50%;background:var(--red)"></div></div>
+        <div style="flex:1;text-align:right"><div style="font-size:12px;color:rgba(255,255,255,.7)">حي النخيل</div><div style="height:8px"></div><div style="font-size:12px;color:rgba(255,255,255,.7)" id="req-dest">...</div></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-r" onclick="rejectReq()">رفض</button>
+      <button class="btn btn-p" onclick="acceptReq()" style="flex:2">قبول ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DRIVER ACTIVE TRIP ===== -->
+<div class="screen hidden" id="d-trip">
+  <div class="topbar"><div class="topbar-row"><div></div><div style="text-align:center"><div style="font-size:17px;font-weight:700">رحلة نشطة 🚗</div><div style="font-size:12px;color:var(--g)" id="dt-step">في طريقك للراكب</div></div><div></div></div></div>
+  <div class="scroll" style="padding:16px;flex:1">
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="avatar" style="width:44px;height:44px;font-size:18px" id="dt-av">م</div>
+        <div style="flex:1;text-align:right"><div style="font-size:15px;font-weight:700" id="dt-pname">...</div><div style="font-size:12px;color:var(--muted)">الراكب</div></div>
+        <button class="btn btn-o" onclick="notif('📞 جاري الاتصال...')" style="width:auto;padding:8px 14px;font-size:13px">📞</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:50%;background:var(--g)"></div><div style="width:1px;height:20px;background:var(--border)"></div><div style="width:10px;height:10px;border-radius:50%;background:var(--red)"></div></div>
+        <div style="flex:1;text-align:right"><div style="font-size:13px">حي النخيل</div><div style="height:14px"></div><div style="font-size:13px" id="dt-dest">...</div></div>
+        <div style="text-align:center"><div style="font-size:20px;font-weight:900;color:var(--g)" id="dt-price">-</div><div style="font-size:11px;color:var(--muted)">جنيه</div></div>
+      </div>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar" id="dt-bar" style="width:15%"></div></div>
+    <button class="btn btn-p" id="dt-action" onclick="driverStep()" style="margin-bottom:10px">وصلت للراكب — ابدأ الرحلة</button>
+    <button class="btn btn-o" style="border-color:rgba(231,76,60,.3);color:var(--red)" onclick="cancelTrip()">إلغاء الرحلة</button>
+  </div>
+</div>
+
+</div><!-- app -->
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>
+// ============================================================
+// CONFIG — يُملأ من localStorage بعد إعداد Firebase
+// ============================================================
+let db, uid, user, currentTripId, tripUnsub, pendingUnsub, driversUnsub;
+let driverStep = 0;
+let currentTripData = {};
+let isOnline = false;
+let reqTimer = null;
+
+// ===== FIREBASE INIT =====
+function initFirebase() {
+  const cfg = JSON.parse(localStorage.getItem('wosalni_cfg') || '{}');
+  if (!cfg.apiKey) { go('setup'); return false; }
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp({
+        apiKey: cfg.apiKey,
+        authDomain: cfg.projectId + '.firebaseapp.com',
+        projectId: cfg.projectId,
+        storageBucket: cfg.projectId + '.appspot.com',
+        appId: cfg.appId
+      });
+    }
+    db = firebase.firestore();
+    return true;
+  } catch(e) { notif('خطأ في الاتصال بـ Firebase'); go('setup'); return false; }
+}
+
+function saveConfig() {
+  const apiKey = document.getElementById('cfg-apiKey').value.trim();
+  const projectId = document.getElementById('cfg-projectId').value.trim();
+  const appId = document.getElementById('cfg-appId').value.trim();
+  if (!apiKey || !projectId || !appId) { notif('⚠️ أكمل البيانات كلها'); return; }
+  localStorage.setItem('wosalni_cfg', JSON.stringify({apiKey, projectId, appId}));
+  location.reload();
+}
+
+// ===== USER ID =====
+function getUID() {
+  let id = localStorage.getItem('wosalni_uid');
+  if (!id) { id = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2,8); localStorage.setItem('wosalni_uid', id); }
+  return id;
+}
+
+// ===== APP START =====
+async function initApp() {
+  uid = getUID();
+  try {
+    const doc = await db.collection('users').doc(uid).get();
+    if (doc.exists) {
+      user = doc.data();
+      if (user.role === 'passenger') startPassenger();
+      else startDriver();
+    } else { go('register'); }
+  } catch(e) { notif('⚠️ تحقق من إعدادات Firebase'); }
+}
+
+// ===== REGISTER =====
+function showDriverReg() {
+  document.getElementById('driver-extra').style.display = 'block';
+}
+
+async function register(role) {
+  const name = document.getElementById('reg-name').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  if (!name || !phone) { notif('⚠️ أدخل الاسم والموبايل'); return; }
+
+  uid = getUID();
+  const userData = { name, phone, role, createdAt: firebase.firestore.FieldValue.serverTimestamp(), rating: 5.0, totalTrips: 0 };
+
+  try {
+    await db.collection('users').doc(uid).set(userData);
+    user = userData;
+
+    if (role === 'driver') {
+      const car = document.getElementById('reg-car').value.trim() || 'سيارة غير محددة';
+      const plate = document.getElementById('reg-plate').value.trim() || '---';
+      await db.collection('drivers').doc(uid).set({
+        name, phone, car, plate, isOnline: false,
+        earnings: 0, todayEarnings: 0, totalTrips: 0, todayTrips: 0,
+        rating: 5.0, uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      startDriver();
+    } else {
+      startPassenger();
+    }
+  } catch(e) { notif('خطأ في التسجيل — تحقق من Firebase'); }
+}
+
+function logout() {
+  if (user?.role === 'driver') db.collection('drivers').doc(uid).update({isOnline: false}).catch(()=>{});
+  if (tripUnsub) tripUnsub();
+  if (pendingUnsub) pendingUnsub();
+  if (driversUnsub) driversUnsub();
+  go('splash');
+}
+
+// ===== PASSENGER =====
+function startPassenger() {
+  document.getElementById('ph-name').textContent = 'مرحباً ' + user.name + '!';
+  go('p-home');
+  watchOnlineDrivers();
+}
+
+function watchOnlineDrivers() {
+  if (driversUnsub) driversUnsub();
+  driversUnsub = db.collection('drivers').where('isOnline','==',true).onSnapshot(snap => {
+    const count = snap.size;
+    document.getElementById('online-count').textContent = count;
+    const cars = document.getElementById('map-cars');
+    cars.innerHTML = '';
+    snap.docs.slice(0,3).forEach((d,i) => {
+      const positions = [['25%','20%'],['60%','65%'],['35%','75%']];
+      const el = document.createElement('div');
+      el.textContent = '🚗';
+      el.style.cssText = `position:absolute;top:${positions[i][0]};left:${positions[i][1]};font-size:20px;transition:all 2s ease;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))`;
+      cars.appendChild(el);
+    });
+  });
+}
+
+function filterDest(v) {
+  document.querySelectorAll('.dest-item').forEach(el => {
+    el.style.display = el.textContent.includes(v) ? 'flex' : 'none';
+  });
+}
+
+async function selectDest(dest, icon, price, time, dist) {
+  currentTripData = { dest, icon, price, time, dist };
+  document.getElementById('s-dest').textContent = icon + ' إلى ' + dest;
+  document.getElementById('s-price').textContent = price;
+  document.getElementById('s-time').textContent = time;
+  document.getElementById('s-dist').textContent = dist;
+  go('p-search');
+
+  try {
+    const tripRef = await db.collection('trips').add({
+      passengerId: uid,
+      passengerName: user.name,
+      driverId: null, driverName: null, driverCar: null, driverPlate: null,
+      origin: 'حي النخيل',
+      dest, icon, price, time, dist,
+      status: 'pending',
+      rating: null,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    currentTripId = tripRef.id;
+    listenTrip();
+  } catch(e) { notif('خطأ في إنشاء الطلب'); go('p-dest'); }
+}
+
+function listenTrip() {
+  if (tripUnsub) tripUnsub();
+  tripUnsub = db.collection('trips').doc(currentTripId).onSnapshot(doc => {
+    if (!doc.exists) return;
+    const d = doc.data();
+    if (d.status === 'accepted') {
+      document.getElementById('d-price').textContent = d.price;
+      document.getElementById('d-destlabel').textContent = d.dest;
+      document.getElementById('d-name').textContent = d.driverName || '...';
+      document.getElementById('d-av').textContent = (d.driverName||'س')[0];
+      document.getElementById('d-plate').textContent = d.driverPlate || '---';
+      document.getElementById('d-car').textContent = d.driverCar || '---';
+      go('p-driver');
+      animateETA();
+    } else if (d.status === 'in_trip') {
+      document.getElementById('t-rem').textContent = d.time;
+      document.getElementById('t-icon').textContent = d.icon;
+      document.getElementById('t-price').textContent = d.price;
+      go('p-trip');
+      animateTrip(d.time);
+    } else if (d.status === 'completed') {
+      document.getElementById('arr-dest').textContent = d.dest;
+      document.getElementById('arr-price').textContent = d.price;
+      document.getElementById('arr-time').textContent = d.time;
+      document.getElementById('arr-dist').textContent = d.dist;
+      go('p-arrived');
+      if (tripUnsub) tripUnsub();
+    } else if (d.status === 'cancelled') {
+      notif('❌ تم إلغاء الرحلة'); go('p-home');
+      if (tripUnsub) tripUnsub();
+    }
+  });
+}
+
+function animateETA() {
+  let p = 10;
+  const bar = document.getElementById('eta-bar');
+  const iv = setInterval(() => {
+    p = Math.min(p + 3, 100);
+    bar.style.width = p + '%';
+    document.getElementById('d-eta').textContent = Math.max(0, Math.round((100-p)/100*4)) || '<1';
+    if (p >= 100) clearInterval(iv);
+  }, 400);
+}
+
+function animateTrip(totalMin) {
+  let p = 5;
+  const bar = document.getElementById('trip-bar');
+  const iv = setInterval(() => {
+    p = Math.min(p + 2, 100);
+    bar.style.width = p + '%';
+    document.getElementById('t-rem').textContent = Math.max(0, Math.round(totalMin*(1-p/100))) || '<1';
+    if (p >= 100) clearInterval(iv);
+  }, totalMin * 600 / 100);
+}
+
+async function cancelTrip() {
+  if (!currentTripId) { go('p-home'); return; }
+  try {
+    await db.collection('trips').doc(currentTripId).update({status:'cancelled'});
+  } catch(e) {}
+  if (tripUnsub) tripUnsub();
+  currentTripId = null;
+  go('p-home');
+}
+
+async function rateTrip(stars) {
+  notif('شكراً على تقييمك ' + '⭐'.repeat(stars));
+  if (currentTripId) {
+    await db.collection('trips').doc(currentTripId).update({rating: stars}).catch(()=>{});
+  }
+  currentTripId = null;
+  setTimeout(() => go('p-home'), 1000);
+}
+
+// ===== DRIVER =====
+async function startDriver() {
+  const dDoc = await db.collection('drivers').doc(uid).get();
+  const dData = dDoc.data();
+  document.getElementById('dh-name').textContent = 'أهلاً ' + user.name;
+  document.getElementById('d-earn').textContent = dData.todayEarnings || 0;
+  document.getElementById('d-trips-c').textContent = dData.todayTrips || 0;
+  document.getElementById('d-info').innerHTML = `🚗 ${dData.car}<br>🔢 ${dData.plate}<br>📞 ${dData.phone}`;
+  go('d-home');
+  isOnline = dData.isOnline || false;
+  updateOnlineUI();
+  if (isOnline) listenPendingTrips();
+  loadDriverHistory();
+}
+
+async function loadDriverHistory() {
+  const snap = await db.collection('trips').where('driverId','==',uid).orderBy('createdAt','desc').limit(5).get().catch(()=>null);
+  if (!snap || snap.empty) return;
+  const el = document.getElementById('d-history');
+  el.innerHTML = snap.docs.map(d => {
+    const t = d.data();
+    const status = {completed:'✅',cancelled:'❌',in_trip:'🚗',accepted:'⏳',pending:'⏳'}[t.status]||'';
+    return `<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:.5px solid var(--border)">${status} ${t.dest}<span style="color:var(--g)">${t.price} ج</span></div>`;
+  }).join('');
+}
+
+async function toggleOnline() {
+  isOnline = !isOnline;
+  try { await db.collection('drivers').doc(uid).update({isOnline}); } catch(e) {}
+  updateOnlineUI();
+  if (isOnline) listenPendingTrips();
+  else { if (pendingUnsub) pendingUnsub(); }
+}
+
+function updateOnlineUI() {
+  const sw = document.getElementById('onlineSwitch');
+  const dot = document.getElementById('onlineDot');
+  const st = document.getElementById('d-status');
+  if (isOnline) {
+    sw.style.background = 'var(--g)'; dot.style.right = '3px'; dot.style.left = '';
+    st.textContent = '🟢 متصل — تستقبل طلبات'; st.style.color = 'var(--g)';
+  } else {
+    sw.style.background = '#3a3a3a'; dot.style.left = '3px'; dot.style.right = '';
+    st.textContent = '🔴 غير متصل'; st.style.color = 'var(--muted)';
+  }
+}
+
+let activeReqId = null;
+function listenPendingTrips() {
+  if (pendingUnsub) pendingUnsub();
+  pendingUnsub = db.collection('trips').where('status','==','pending').onSnapshot(snap => {
+    if (snap.empty || !isOnline) return;
+    const trip = snap.docs[0];
+    if (trip.id === activeReqId) return;
+    activeReqId = trip.id;
+    const d = trip.data();
+    document.getElementById('req-name').textContent = d.passengerName;
+    document.getElementById('req-av').textContent = (d.passengerName||'م')[0];
+    document.getElementById('req-dest').textContent = d.dest;
+    document.getElementById('req-price').textContent = d.price;
+    currentTripData = d;
+    currentTripId = trip.id;
+    showReqPopup();
+  });
+}
+
+function showReqPopup() {
+  document.getElementById('req-popup').classList.add('show');
+  let c = 15;
+  document.getElementById('req-countdown').textContent = c;
+  if (reqTimer) clearInterval(reqTimer);
+  reqTimer = setInterval(() => {
+    c--;
+    document.getElementById('req-countdown').textContent = c;
+    if (c <= 0) { clearInterval(reqTimer); rejectReq(); }
+  }, 1000);
+}
+
+function rejectReq() {
+  clearInterval(reqTimer);
+  document.getElementById('req-popup').classList.remove('show');
+  activeReqId = null;
+}
+
+async function acceptReq() {
+  clearInterval(reqTimer);
+  document.getElementById('req-popup').classList.remove('show');
+  const dDoc = await db.collection('drivers').doc(uid).get();
+  const dData = dDoc.data();
+  try {
+    await db.collection('trips').doc(currentTripId).update({
+      status: 'accepted',
+      driverId: uid, driverName: user.name,
+      driverCar: dData.car, driverPlate: dData.plate
+    });
+    document.getElementById('dt-pname').textContent = currentTripData.passengerName;
+    document.getElementById('dt-av').textContent = (currentTripData.passengerName||'م')[0];
+    document.getElementById('dt-dest').textContent = currentTripData.dest;
+    document.getElementById('dt-price').textContent = currentTripData.price;
+    document.getElementById('dt-step').textContent = 'في طريقك للراكب';
+    document.getElementById('dt-action').textContent = 'وصلت للراكب — ابدأ الرحلة';
+    document.getElementById('dt-bar').style.width = '20%';
+    driverStep = 0;
+    go('d-trip');
+    if (pendingUnsub) pendingUnsub();
+  } catch(e) { notif('خطأ في قبول الطلب'); }
+}
+
+async function driverStep() {
+  driverStep++;
+  if (driverStep === 1) {
+    await db.collection('trips').doc(currentTripId).update({status:'in_trip'}).catch(()=>{});
+    document.getElementById('dt-step').textContent = 'الراكب في السيارة — في الطريق';
+    document.getElementById('dt-action').textContent = 'وصلنا — إنهاء الرحلة ✓';
+    document.getElementById('dt-bar').style.width = '60%';
+  } else {
+    const price = currentTripData.price || 0;
+    await db.collection('trips').doc(currentTripId).update({
+      status: 'completed',
+      completedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(()=>{});
+    await db.collection('drivers').doc(uid).update({
+      earnings: firebase.firestore.FieldValue.increment(price),
+      todayEarnings: firebase.firestore.FieldValue.increment(price),
+      totalTrips: firebase.firestore.FieldValue.increment(1),
+      todayTrips: firebase.firestore.FieldValue.increment(1)
+    }).catch(()=>{});
+    notif('✅ رحلة مكتملة! ربحت ' + price + ' جنيه');
+    currentTripId = null; activeReqId = null;
+    await startDriver();
+    if (isOnline) listenPendingTrips();
+  }
+}
+
+// ===== NAVIGATION =====
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    if (!s.classList.contains('hidden')) {
+      s.classList.add('back');
+      setTimeout(() => { s.classList.add('hidden'); s.classList.remove('back'); }, 350);
+    }
+  });
+  document.getElementById(id)?.classList.remove('hidden','back');
+}
+
+function notif(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 2600);
+}
+
+// ===== BOOT =====
+window.onload = () => {
+  const ok = initFirebase();
+  if (ok) go('splash');
+};
+</script>
+</body>
+</html>
